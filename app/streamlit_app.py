@@ -111,16 +111,18 @@ st.markdown("""
         color: #FFFFFF;
     }
     /* Compact index-strip cards */
+    .index-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: 10px;
+    }
     .index-strip {
         background: #161B22;
         border: 1px solid #30363D;
         border-radius: 10px;
-        padding: 10px 16px;
+        padding: 10px 8px;
         text-align: center;
-        height: 72px;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
+        min-width: 0;
     }
     .index-name {
         font-size: 0.72rem;
@@ -128,16 +130,20 @@ st.markdown("""
         font-weight: 600;
         letter-spacing: 0.05em;
         text-transform: uppercase;
+        white-space: nowrap;
     }
     .index-price {
-        font-size: 1.15rem;
+        font-size: 1.1rem;
         font-weight: 700;
+        color: #F0F6FC;
         margin-top: 2px;
+        white-space: nowrap;
     }
     .index-change {
         font-size: 0.8rem;
         font-weight: 600;
         margin-top: 1px;
+        white-space: nowrap;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -230,31 +236,23 @@ _indices = [
 ]
 _snap = _fetch_index_snapshot([s for s, _ in _indices])
 
-_strip_cols = st.columns(len(_indices))
-for col, (sym, label) in zip(_strip_cols, _indices):
+_cards = []
+for sym, label in _indices:
     data = _snap.get(sym)
     if data:
         price, pct = data
         arrow = "▲" if pct >= 0 else "▼"
         color = "#00C896" if pct >= 0 else "#FF4B4B"
         fmt = f"${price:,.0f}" if price >= 1000 else f"${price:,.2f}"
-        col.markdown(
-            f"""<div class="index-strip">
-                <div class="index-name">{label}</div>
-                <div class="index-price">{fmt}</div>
-                <div class="index-change" style="color:{color}">{arrow} {pct:+.2f}%</div>
-            </div>""",
-            unsafe_allow_html=True,
-        )
+        change = f"{arrow} {pct:+.2f}%"
     else:
-        col.markdown(
-            f"""<div class="index-strip">
-                <div class="index-name">{label}</div>
-                <div class="index-price" style="color:#8B949E">—</div>
-                <div class="index-change" style="color:#8B949E">offline</div>
-            </div>""",
-            unsafe_allow_html=True,
-        )
+        fmt, change, color = "—", "offline", "#8B949E"
+    _cards.append(
+        f'<div class="index-strip"><div class="index-name">{label}</div>'
+        f'<div class="index-price">{fmt}</div>'
+        f'<div class="index-change" style="color:{color}">{change}</div></div>'
+    )
+st.markdown(f'<div class="index-grid">{"".join(_cards)}</div>', unsafe_allow_html=True)
 
 st.markdown("")  # spacing
 
