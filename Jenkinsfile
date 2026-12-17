@@ -1,5 +1,5 @@
 /*
- * Digital Smart Finance Tracker v5 — CI/CD Pipeline
+ * Vantis — CI/CD Pipeline
  * Quartet Protocol — Mission Charlie: Analyst + Reporting Engine
  *
  * Mirrors the Agentic Development Life Cycle (ADLC):
@@ -13,10 +13,10 @@ pipeline {
     agent any
 
     environment {
-        IMAGE_NAME  = "digital-smart-finance-tracker-v5"
+        IMAGE_NAME  = "vantis"
         IMAGE_TAG   = "${env.BUILD_NUMBER}"
         APP_PORT    = "8501"
-        TEST_CONTAINER = "finance-tracker-test-${env.BUILD_NUMBER}"
+        TEST_CONTAINER = "vantis-test-${env.BUILD_NUMBER}"
     }
 
     options {
@@ -71,12 +71,12 @@ pipeline {
 
                 echo 'Running unit tests inside isolated Docker container...'
                 sh '''
-                    docker run --rm --name finance-tracker-ci-${BUILD_NUMBER} --volumes-from jenkins -w /var/jenkins_home/workspace/digital-smart-finance-tracker-v5 python:3.12-slim sh -c 'pip install --quiet --no-cache-dir pytest && pytest tests/test_calculators.py -v --tb=short'
+                    docker run --rm --name vantis-ci-${BUILD_NUMBER} --volumes-from jenkins -w "$WORKSPACE" python:3.12-slim sh -c 'pip install --quiet --no-cache-dir pytest && pytest tests/test_calculators.py -v --tb=short'
                 '''
             }
             post {
                 always {
-                    sh "docker rm -f finance-tracker-ci-${BUILD_NUMBER} 2>/dev/null || true"
+                    sh "docker rm -f vantis-ci-${BUILD_NUMBER} 2>/dev/null || true"
                 }
             }
         }
@@ -156,7 +156,7 @@ pipeline {
         }
         always {
             // Clean up any leftover test containers
-            sh "docker rm -f finance-tracker-ci-${BUILD_NUMBER} ${TEST_CONTAINER} 2>/dev/null || true"
+            sh "docker rm -f vantis-ci-${BUILD_NUMBER} ${TEST_CONTAINER} 2>/dev/null || true"
             deleteDir()   // built-in — no plugin required
         }
     }

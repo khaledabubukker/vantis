@@ -1,5 +1,5 @@
 """
-crew.py — Core Orchestration Script for Smart Digital Finance Tracker.
+crew.py — Core Orchestration Script for Vantis.
 A-A-R Pipeline: Analyse Expenses -> Advise -> Report
 """
 import os
@@ -36,14 +36,16 @@ tracer = ExecutionTracer()
 
 
 # ── LLM: Anthropic Claude (via CrewAI's LiteLLM wrapper) ──────────────────────
-# Model can be overridden via CLAUDE_MODEL env var. Default: Sonnet — best
-# quality/cost balance for financial reasoning.
-_CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "anthropic/claude-sonnet-4-6")
-claude_llm = LLM(
-    model=_CLAUDE_MODEL,
-    temperature=0.3,
-    max_tokens=1500,   # kept low to stay within Groq free-tier 6 k TPM limit
-)
+# Model can be overridden via CLAUDE_MODEL env var.
+_DEFAULT_MODEL = "anthropic/claude-sonnet-4-6"
+_GROQ_MODEL = "groq/openai/gpt-oss-120b"
+
+
+def _make_llm(api_key: str | None = None) -> LLM:
+    # max_tokens kept low to stay within Groq free-tier limits
+    if api_key:  # a visitor's own Groq key
+        return LLM(model=_GROQ_MODEL, api_key=api_key, temperature=0.3, max_tokens=1500)
+    return LLM(model=os.getenv("CLAUDE_MODEL", _DEFAULT_MODEL), temperature=0.3, max_tokens=1500)
 
 # ── Serper web search is optional — only enable if SERPER_API_KEY is set ─────
 def _serper_if_available():
@@ -62,17 +64,26 @@ def _load_config(filename: str) -> dict:
         return yaml.safe_load(f)
 
 
-def build_crew(user_topic: str) -> Crew:
+def build_crew(
+    user_topic: str,
+    db_path: str = "memory.db",
+    notes_path: str = "context_notes.txt",
+    api_key: str | None = None,
+    public: bool = False,
+) -> Crew:
+    llm = _make_llm(api_key)
+    Path(notes_path).touch(exist_ok=True)
     agents_cfg = _load_config("agents.yaml")
     tasks_cfg  = _load_config("tasks.yaml")
 
     search_tool    = _serper_if_available()
-    file_read_tool = FileReadTool(file_path="context_notes.txt")
-    sql_tool       = SafeQueryTool()
+    file_read_tool = FileReadTool(file_path=notes_path)
+    sql_tool       = SafeQueryTool(db_path=db_path)
     scraper_tool   = WebScraperTool()
-    ctx_writer_tool = ContextWriterTool()
+    ctx_writer_tool = ContextWriterTool(notes_path=notes_path)
 
-    analyst_tools = [scraper_tool, sql_tool, file_read_tool]
+    # No arbitrary URL fetching when strangers control the prompt
+    analyst_tools = [sql_tool, file_read_tool] if public else [scraper_tool, sql_tool, file_read_tool]
     if search_tool is not None:
         analyst_tools.insert(0, search_tool)
 
@@ -81,7 +92,7 @@ def build_crew(user_topic: str) -> Crew:
         goal      = agents_cfg["expense_analyst"]["goal"],
         backstory = agents_cfg["expense_analyst"]["backstory"],
         tools     = analyst_tools,
-        llm       = claude_llm,
+        llm       = llm,
         verbose   = True,
         allow_delegation = False,
     )
@@ -91,7 +102,7 @@ def build_crew(user_topic: str) -> Crew:
         goal      = agents_cfg["financial_advisor"]["goal"],
         backstory = agents_cfg["financial_advisor"]["backstory"],
         tools     = [sql_tool, file_read_tool],
-        llm       = claude_llm,
+        llm       = llm,
         verbose   = True,
         allow_delegation = False,
     )
@@ -101,7 +112,7 @@ def build_crew(user_topic: str) -> Crew:
         goal      = agents_cfg["report_writer"]["goal"],
         backstory = agents_cfg["report_writer"]["backstory"],
         tools     = [ctx_writer_tool],
-        llm       = claude_llm,
+        llm       = llm,
         verbose   = True,
         allow_delegation = False,
     )
@@ -143,23 +154,29 @@ def build_crew(user_topic: str) -> Crew:
     return crew
 
 
-def run_crew(user_topic: str) -> str:
+def run_crew(
+    user_topic: str,
+    db_path: str = "memory.db",
+    notes_path: str = "context_notes.txt",
+    api_key: str | None = None,
+    public: bool = False,
+) -> str:
     tracer.start_mission(user_topic)
     try:
-        setup_knowledge_db()
+        setup_knowledge_db(db_path)
         logger.info(f"Starting A-A-R Pipeline for topic: '{user_topic}'")
-        crew   = build_crew(user_topic)
+        crew   = build_crew(user_topic, db_path, notes_path, api_key, public)
         result = execute_with_retry(
             lambda: str(crew.kickoff(inputs={"user_topic": user_topic})),
             max_retries=3,
         )
-        save_run(user_topic=user_topic, result=result, status="success")
+        save_run(user_topic=user_topic, result=result, status="success", db_path=db_path)
         tracer.log_agent_action("Crew", "kickoff complete", tool_used="A-A-R Pipeline")
         tracer.end_mission(status="success")
         return result
     except Exception as e:
         logger.error(f"Analysis Failed: {e}")
-        save_run(user_topic=user_topic, result=str(e), status="failed")
+        save_run(user_topic=user_topic, result=str(e), status="failed", db_path=db_path)
         tracer.end_mission(status="failed")
         return f"Analysis Failed: {e}"
     finally:

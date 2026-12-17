@@ -1,4 +1,6 @@
-# 💰 Digital Smart Finance Tracker v5
+# ◆ Vantis
+
+**See your money clearly.**
 
 > **Quartet Protocol — Mission Charlie: Analyst + Reporting Engine.**  
 > A real-time stock & crypto dashboard · 3-agent AI financial analysis · loan rate tracker · time-value-of-money calculator — all in one Streamlit app, containerised with Docker and shipped via a Jenkins CI/CD pipeline.
@@ -15,9 +17,22 @@
 
 ## 🌟 What Is This App?
 
-The **Digital Smart Finance Tracker v5** is a full-stack personal finance and investment platform. It pulls live market data for any stock or cryptocurrency, renders interactive candlestick charts, runs a silent 3-agent AI crew to analyse your finances, tracks major loan interest rates, and includes a full time-value-of-money calculator.
+The **Vantis** is a full-stack personal finance and investment platform. It pulls live market data for any stock or cryptocurrency, renders interactive candlestick charts, runs a silent 3-agent AI crew to analyse your finances, tracks major loan interest rates, and includes a full time-value-of-money calculator.
 
 No finance jargon. No technical setup for end users. Just enter a ticker or question and get answers.
+
+---
+
+## 🌐 Public demo mode
+
+Set `DEMO_MODE = "true"` in your Streamlit secrets (or `.env`) before sharing the app:
+
+- every visitor gets their own temporary data, pre-filled with sample transactions
+- AI runs on your key are capped: `DEMO_RUNS_PER_SESSION` (default 3) and `DEMO_RUNS_PER_DAY` (default 30, resets if the app restarts)
+- visitors can paste their own Groq key to skip the cap
+- the agents' web scraper is switched off
+
+Demo mode is for the Streamlit app only. Don't expose the FastAPI backend publicly; it has no login.
 
 ---
 
@@ -89,7 +104,7 @@ digital-smart-finance-tracker-v5/
 ### Option A — Docker (recommended, zero setup)
 
 ```bash
-git clone https://github.com/aftonis/digital-smart-finance-tracker-v5.git
+git clone https://github.com/khaledabubukker/digital-smart-finance-tracker-v5.git
 cd digital-smart-finance-tracker-v5
 
 # Copy the env template and add your keys
@@ -106,7 +121,7 @@ docker compose up -d app
 ### Option B — Run locally without Docker
 
 ```bash
-git clone https://github.com/aftonis/digital-smart-finance-tracker-v5.git
+git clone https://github.com/khaledabubukker/digital-smart-finance-tracker-v5.git
 cd digital-smart-finance-tracker-v5
 
 pip install -r requirements.txt
@@ -132,7 +147,7 @@ Create a free account at [console.groq.com](https://console.groq.com) → API Ke
 ```env
 # .env
 GROQ_API_KEY=gsk_your_groq_key_here
-CLAUDE_MODEL=groq/llama-3.3-70b-versatile
+CLAUDE_MODEL=groq/openai/gpt-oss-120b
 
 # Optional — web search for the AI agents
 # SERPER_API_KEY=your_serper_key_here
@@ -165,7 +180,7 @@ See [`.env.example`](.env.example) and [`.streamlit/secrets.toml.example`](.stre
    ```toml
    # Using Groq (free tier)
    GROQ_API_KEY = "gsk_your_groq_key_here"
-   CLAUDE_MODEL = "groq/llama-3.3-70b-versatile"
+   CLAUDE_MODEL = "groq/openai/gpt-oss-120b"
 
    # Or using Anthropic
    # ANTHROPIC_API_KEY = "sk-ant-api03-your-key-here"
@@ -372,4 +387,4 @@ Tests cover all 6 time-value-of-money calculator functions with edge-case inputs
 
 ---
 
-*Digital Smart Finance Tracker v5 · Quartet Protocol · AI Agentic Systems Bootcamp*
+*Vantis · Quartet Protocol · AI Agentic Systems Bootcamp*

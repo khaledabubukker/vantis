@@ -1,5 +1,5 @@
 """
-database.py — SQLite storage for Smart Digital Finance Tracker.
+database.py — SQLite storage for Vantis.
 Sets up finance.db and provides save/query helpers.
 """
 import sqlite3

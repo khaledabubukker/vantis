@@ -2,7 +2,7 @@
  * Jenkins Pipeline Seed Script
  * ────────────────────────────
  * Paste this into Jenkins → Manage Jenkins → Script Console → Run
- * It creates the "Digital Smart Finance Tracker v5" pipeline job
+ * It creates the "Vantis" pipeline job
  * pointing at the GitHub repo automatically.
  *
  * Pre-requisites (install via Manage Jenkins → Plugins):
@@ -18,8 +18,8 @@ import hudson.plugins.git.*
 import hudson.triggers.SCMTrigger
 
 def jenkins   = Jenkins.get()
-def jobName   = "digital-smart-finance-tracker-v5"
-def repoUrl   = "https://github.com/aftonis/digital-smart-finance-tracker-v5.git"
+def jobName   = "vantis"
+def repoUrl   = "https://github.com/khaledabubukker/digital-smart-finance-tracker-v5.git"
 def branch    = "*/main"
 
 // ── Remove existing job (idempotent re-run) ──────────────────────────────────

@@ -22,7 +22,7 @@ services:
   # Access at: http://localhost:8501
   app:
     build: .
-    container_name: finance-tracker-app
+    container_name: vantis-app
     ports:
       - "8501:8501"
     env_file:

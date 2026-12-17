@@ -1,5 +1,5 @@
 """
-resilience.py — 4-Layer Resilience Stack for Smart Digital Finance Tracker.
+resilience.py — 4-Layer Resilience Stack for Vantis.
 Layer 1: Exponential backoff retry
 Layer 2: Token budget cap
 Layer 3: JSON schema enforcement (Pydantic)
@@ -18,7 +18,7 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(message)s",
     handlers=[
         logging.StreamHandler(),
-        logging.FileHandler("finance_tracker.log"),
+        logging.FileHandler("vantis.log"),
     ]
 )
 logger = logging.getLogger(__name__)

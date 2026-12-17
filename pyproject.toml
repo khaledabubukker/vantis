@@ -3,7 +3,7 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.backends.legacy:build"
 
 [project]
-name = "smart-digital-finance-tracker"
+name = "vantis"
 version = "1.0.0"
 requires-python = ">=3.12"
 dependencies = []

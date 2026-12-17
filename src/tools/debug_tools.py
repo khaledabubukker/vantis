@@ -1,5 +1,5 @@
 """
-debug_tools.py — Debugging, Tracing & Diagnostics Toolkit for Smart Digital Finance Tracker.
+debug_tools.py — Debugging, Tracing & Diagnostics Toolkit for Vantis.
 """
 import os
 import sys
@@ -72,7 +72,7 @@ def run_smoke_test() -> dict:
             results[f"Import: {pkg}"] = (False, f"NOT INSTALLED — run: pip install {pkg}")
 
     print("\n" + "=" * 60)
-    print(" SMOKE TEST — Environment Diagnostics (Smart Finance Tracker)")
+    print(" SMOKE TEST — Environment Diagnostics (Vantis)")
     print("=" * 60)
     passed_count = 0
     for check, (ok, detail) in results.items():
@@ -133,7 +133,7 @@ def run_golive_checklist() -> bool:
     checks = []
 
     print("\n" + "=" * 60)
-    print(" GO-LIVE CHECKLIST (Smart Digital Finance Tracker)")
+    print(" GO-LIVE CHECKLIST (Vantis)")
     print("=" * 60)
 
     def check(label: str, passed: bool, fix: str = ""):

@@ -1,5 +1,5 @@
 """
-main.py — FastAPI Interface Layer for Smart Digital Finance Tracker.
+main.py — FastAPI Interface Layer for Vantis.
 """
 import sys
 import os
@@ -10,7 +10,7 @@ from src.crew import run_crew
 from src.tools.database import setup_knowledge_db, save_run, save_transaction, get_transactions, get_spending_by_category
 
 app = FastAPI(
-    title="Smart Digital Finance Tracker API",
+    title="Vantis API",
     description="FastAPI interface for the A-A-R CrewAI finance analysis pipeline.",
     version="1.0.0",
 )
@@ -20,7 +20,7 @@ setup_knowledge_db()
 
 @app.get("/")
 def health_check():
-    return {"status": "online", "service": "Smart Digital Finance Tracker API"}
+    return {"status": "online", "service": "Vantis API"}
 
 
 @app.post("/analyse")

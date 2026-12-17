@@ -1,5 +1,5 @@
 """
-Basic smoke tests for Smart Digital Finance Tracker.
+Basic smoke tests for Vantis.
 """
 import pytest
 import sqlite3

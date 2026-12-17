@@ -1,10 +1,11 @@
 """
-custom_tools.py — Custom BaseTool implementations for Smart Digital Finance Tracker.
+custom_tools.py — Custom BaseTool implementations for Vantis.
 SafeQueryTool: read-only SQL guardrail.
 WebScraperTool: direct URL content fetcher.
 ContextWriterTool: writes to the Semantic Vault (context_notes.txt).
 """
 import sqlite3
+from pathlib import Path
 import requests
 import logging
 from crewai.tools import BaseTool
@@ -20,13 +21,14 @@ class SafeQueryTool(BaseTool):
         "Never use DROP, DELETE, UPDATE, or INSERT. "
         "Always use SUM() for totals, never COUNT(*) for amounts."
     )
+    db_path: str = "memory.db"
 
     def _run(self, query: str) -> str:
         blocked = ['DROP', 'DELETE', 'UPDATE', 'INSERT']
         if any(k in query.upper() for k in blocked):
             raise ValueError("Action Prohibited: Read Only Access")
         try:
-            conn = sqlite3.connect("memory.db")
+            conn = sqlite3.connect(f"{Path(self.db_path).resolve().as_uri()}?mode=ro", uri=True)
             cursor = conn.cursor()
             cursor.execute(query)
             results = cursor.fetchall()
@@ -59,10 +61,11 @@ class ContextWriterTool(BaseTool):
         "Writes financial research notes to context_notes.txt (Semantic Vault). "
         "Use to save important financial findings, advice, or context for later retrieval."
     )
+    notes_path: str = "context_notes.txt"
 
     def _run(self, content: str) -> str:
         try:
-            with open("context_notes.txt", "a", encoding="utf-8") as f:
+            with open(self.notes_path, "a", encoding="utf-8") as f:
                 f.write(content + "\n\n")
             return "Context saved to Semantic Vault."
         except Exception as e:

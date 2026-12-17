@@ -1,5 +1,5 @@
 """
-Digital Smart Finance Tracker v5 — Main Dashboard
+Vantis — Main Dashboard
 Quartet Protocol Mission Charlie: Analyst + Reporting Engine
 """
 import streamlit as st
@@ -39,11 +39,18 @@ from src.tools.calculators import (
     calculate_present_value_annuity,
     COMPOUND_FREQUENCIES,
 )
+from src.demo import is_demo, session_paths, Quota
 import numpy as np
 
+
+@st.cache_resource
+def _quota() -> Quota:
+    return Quota()
+
+
 st.set_page_config(
-    page_title="Smart Digital Finance Tracker",
-    page_icon="💰",
+    page_title="Vantis",
+    page_icon="◆",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -136,7 +143,9 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # ── Init ───────────────────────────────────────────────────────────────────────
-setup_knowledge_db()
+DEMO = is_demo()
+DB_PATH, NOTES_PATH = session_paths(st.session_state)
+setup_knowledge_db(DB_PATH)
 
 for key, default in [
     ("last_result", None),
@@ -150,7 +159,7 @@ for key, default in [
 
 # ── Sidebar ────────────────────────────────────────────────────────────────────
 with st.sidebar:
-    st.markdown("## 💰 Smart Finance")
+    st.markdown("## ◆ Vantis")
     st.markdown("---")
 
     st.markdown("### 📌 Quick Tickers")
@@ -184,11 +193,14 @@ with st.sidebar:
     period = st.selectbox("Chart Period", ["1mo", "3mo", "6mo", "1y", "2y", "5y"], index=2)
     interval = st.selectbox("Interval", ["1d", "1wk", "1mo"], index=0)
     st.markdown("---")
-    st.caption("Smart Digital Finance Tracker v1.0")
+    st.caption("Vantis · See your money clearly")
+
+if DEMO:
+    st.info("Demo mode: you're seeing sample data. Anything you add is private to this session and temporary.")
 
 # ── Header ─────────────────────────────────────────────────────────────────────
-st.markdown('<p class="main-header">💰 Digital Smart Finance Tracker v5</p>', unsafe_allow_html=True)
-st.markdown('<p class="sub-header">Real-time markets · AI-powered analysis · Loan rates · Finance calculator</p>', unsafe_allow_html=True)
+st.markdown('<p class="main-header">Vantis</p>', unsafe_allow_html=True)
+st.markdown('<p class="sub-header">See your money clearly · Markets · AI analysis · Loan rates · Calculator</p>', unsafe_allow_html=True)
 
 # ── Compact market-index strip (NASDAQ + majors) ──────────────────────────────
 @st.cache_data(ttl=120)
@@ -405,6 +417,14 @@ with tab2:
     st.markdown("### 🤖 Smart Financial Analysis")
     st.markdown("Enter a stock ticker or finance question to get a comprehensive AI-generated report.")
 
+    visitor_key = ""
+    if DEMO:
+        with st.expander("🔑 Use your own free Groq key (optional)"):
+            visitor_key = st.text_input(
+                "Groq API key", type="password", key="visitor_key",
+                help="Used only for your analyses in this session. Get one at console.groq.com/keys",
+            ).strip()
+
     with st.form("ai_form"):
         query = st.text_input(
             "Ask anything about stocks or personal finance",
@@ -454,20 +474,28 @@ with tab2:
         return "failed", None
 
     if run_btn:
+        blocked = None
+        if query.strip() and DEMO and not visitor_key:
+            blocked = _quota().take(st.session_state)
         if not query.strip():
             st.warning("Please enter a ticker or question.")
+        elif blocked:
+            st.info(blocked)
         else:
             st.session_state["last_query"] = query.strip()
             with st.spinner("Analysing... this takes 1–3 minutes ⏳"):
                 try:
-                    result = run_crew(query.strip())
+                    result = run_crew(
+                        query.strip(), db_path=DB_PATH, notes_path=NOTES_PATH,
+                        api_key=visitor_key or None, public=DEMO,
+                    )
                 except Exception as e:
                     result = f"Analysis Failed: {e}"
                 status, _ = _classify_result(result)
                 st.session_state["last_result"] = result
                 st.session_state["last_status"] = status
                 st.session_state["run_count"] += 1
-                save_run(user_topic=query.strip(), result=result, status=status)
+                save_run(user_topic=query.strip(), result=result, status=status, db_path=DB_PATH)
 
     if st.session_state["last_result"]:
         status = st.session_state.get("last_status", "success")
@@ -591,8 +619,8 @@ with tab3:
     # ── Spending Overview (existing) ───────────────────────────────────────────
     st.markdown("### 📊 Spending Overview")
 
-    transactions   = get_transactions()
-    category_totals = get_spending_by_category()
+    transactions   = get_transactions(DB_PATH)
+    category_totals = get_spending_by_category(DB_PATH)
 
     if not transactions:
         st.info("No transactions yet. Add your first one in the **Add Transaction** tab.")
@@ -658,7 +686,7 @@ with tab4:
         if not tx_desc.strip():
             st.warning("Please add a description.")
         else:
-            save_transaction(str(tx_date), tx_amount, tx_cat, tx_desc.strip())
+            save_transaction(str(tx_date), tx_amount, tx_cat, tx_desc.strip(), DB_PATH)
             st.success(f"Saved: {tx_cat} — £{tx_amount:.2f}")
             st.rerun()
 
@@ -666,7 +694,7 @@ with tab4:
 # TAB 5 — FINANCE CALCULATOR (from Digital_Smart_Finance_Calculator notebook)
 # ═══════════════════════════════════════════════════════════════════════════════
 with tab5:
-    st.markdown("### 🧮 Digital Smart Finance Calculator")
+    st.markdown("### 🧮 Finance Calculator")
     st.caption("Six core time-value-of-money calculators with growth visualisations. Ported from the Colab notebook.")
 
     calc_tabs = st.tabs([
