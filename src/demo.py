@@ -69,9 +69,9 @@ class Quota:
             if date.today() != self._day:
                 self._day, self._used = date.today(), 0
             if state.get("demo_runs", 0) >= per_session:
-                return f"You've used your {per_session} free demo analyses. Add your own free Groq key above to keep going."
+                return f"You've used your {per_session} free demo analyses. Add your own free Gemini or Groq key above to keep going."
             if self._used >= per_day:
-                return "Today's free demo analyses are used up. Add your own free Groq key above, or come back tomorrow."
+                return "Today's free demo analyses are used up. Add your own free Gemini or Groq key above, or come back tomorrow."
             self._used += 1
             state["demo_runs"] = state.get("demo_runs", 0) + 1
         return None

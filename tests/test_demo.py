@@ -35,3 +35,22 @@ def test_daily_cap_survives_new_sessions(monkeypatch):
     q = Quota()
     assert q.take({}) is None and q.take({}) is None
     assert "Today" in q.take({})
+
+
+def test_llm_provider_selection(monkeypatch):
+    import importlib
+    monkeypatch.setenv("SERPER_API_KEY", "")
+    from src import crew
+    importlib.reload(crew)
+    for k in ("CLAUDE_MODEL", "GEMINI_API_KEY", "GEMINI_MODEL"):
+        monkeypatch.delenv(k, raising=False)
+    # visitor keys are routed by prefix
+    assert "gemini" in crew._make_llm("AIzaFAKE").model
+    assert crew._make_llm("gsk_FAKE").model.startswith("groq/")
+    # server Gemini key overrides a leftover Groq CLAUDE_MODEL
+    monkeypatch.setenv("CLAUDE_MODEL", "groq/openai/gpt-oss-120b")
+    monkeypatch.setenv("GEMINI_API_KEY", "AIzaFAKE")
+    assert "gemini" in crew._make_llm().model
+    # but an explicit Claude model wins
+    monkeypatch.setenv("CLAUDE_MODEL", "anthropic/claude-sonnet-4-6")
+    assert "claude" in crew._make_llm().model

@@ -417,10 +417,10 @@ with tab2:
 
     visitor_key = ""
     if DEMO:
-        with st.expander("🔑 Use your own free Groq key (optional)"):
+        with st.expander("🔑 Use your own free Gemini or Groq key (optional)"):
             visitor_key = st.text_input(
-                "Groq API key", type="password", key="visitor_key",
-                help="Used only for your analyses in this session. Get one at console.groq.com/keys",
+                "Gemini or Groq API key", type="password", key="visitor_key",
+                help="Used only for your analyses in this session. Free keys: aistudio.google.com/apikey (Gemini) or console.groq.com/keys (Groq)",
             ).strip()
 
     with st.form("ai_form"):
@@ -451,13 +451,14 @@ with tab2:
         r = result.lower()
         if not r.startswith("analysis failed"):
             return "success", None
-        if "401" in r or "invalid x-api-key" in r or "authentication" in r or "invalid_api_key" in r:
+        if "401" in r or "invalid x-api-key" in r or "authentication" in r or "invalid_api_key" in r or "api key not valid" in r or "api_key_invalid" in r:
             return "auth", (
                 "**API key rejected** (HTTP 401). Fix:\n\n"
+                "- **Gemini key invalid?** Check https://aistudio.google.com/apikey\n"
                 "- **Groq key invalid?** Check https://console.groq.com/keys\n"
                 "- **Anthropic key invalid?** Check https://console.anthropic.com/settings/keys\n"
                 "- Update the key in **Streamlit Cloud → ⋮ → Settings → Secrets** (or your local `.env`)\n"
-                "- Make sure the TOML line has quotes: `GROQ_API_KEY = \"gsk_...\"`\n"
+                "- Make sure the TOML line has quotes: `GEMINI_API_KEY = \"AIza...\"`\n"
                 "- Save — the app auto-reboots in ~15 seconds"
             )
         if "insufficient_quota" in r or "429" in r or "rate_limit" in r or "quota" in r:

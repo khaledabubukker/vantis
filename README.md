@@ -140,6 +140,10 @@ streamlit run app/streamlit_app.py
 
 The app supports **two free LLM providers** — pick one:
 
+### Option 0: Google Gemini (free, simplest)
+
+Create a key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey) and set `GEMINI_API_KEY=AIza...` (optionally `GEMINI_MODEL`). If set, it takes priority over Groq.
+
 ### Option 1: Groq (free, fast — recommended for getting started)
 
 Create a free account at [console.groq.com](https://console.groq.com) → API Keys → Create.

@@ -35,17 +35,34 @@ CONFIG_DIR = Path(__file__).parent.parent / "config"
 tracer = ExecutionTracer()
 
 
-# ── LLM: Anthropic Claude (via CrewAI's LiteLLM wrapper) ──────────────────────
-# Model can be overridden via CLAUDE_MODEL env var.
+# ── LLM provider (via CrewAI's LiteLLM wrapper) ───────────────────────────────
+# Provider is picked from whichever key is available:
+#   GEMINI_API_KEY  -> Google Gemini (free tier)   model: GEMINI_MODEL
+#   GROQ_API_KEY    -> Groq (free tier)            model: CLAUDE_MODEL
+#   ANTHROPIC_API_KEY -> Claude                    model: CLAUDE_MODEL
+# An explicit non-Groq CLAUDE_MODEL (e.g. anthropic/...) always wins.
 _DEFAULT_MODEL = "anthropic/claude-sonnet-4-6"
 _GROQ_MODEL = "groq/openai/gpt-oss-120b"
+_GEMINI_MODEL = "gemini/gemini-3.5-flash-lite"
+
+
+def _gemini_model() -> str:
+    m = os.getenv("GEMINI_MODEL", _GEMINI_MODEL).strip()
+    return m if m.startswith("gemini/") else f"gemini/{m}"
 
 
 def _make_llm(api_key: str | None = None) -> LLM:
-    # max_tokens kept low to stay within Groq free-tier limits
-    if api_key:  # a visitor's own Groq key
+    # max_tokens kept low to stay within free-tier limits
+    if api_key:  # a visitor's own key: Gemini keys start with "AIza", Groq with "gsk_"
+        if api_key.startswith("AIza"):
+            return LLM(model=_gemini_model(), api_key=api_key, temperature=0.3, max_tokens=1500)
         return LLM(model=_GROQ_MODEL, api_key=api_key, temperature=0.3, max_tokens=1500)
-    return LLM(model=os.getenv("CLAUDE_MODEL", _DEFAULT_MODEL), temperature=0.3, max_tokens=1500)
+    configured = os.getenv("CLAUDE_MODEL", "").strip()
+    gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if gemini_key and (not configured or configured.startswith(("groq/", "gemini/"))):
+        model = configured if configured.startswith("gemini/") else _gemini_model()
+        return LLM(model=model, api_key=gemini_key, temperature=0.3, max_tokens=1500)
+    return LLM(model=configured or _DEFAULT_MODEL, temperature=0.3, max_tokens=1500)
 
 # ── Serper web search is optional — only enable if SERPER_API_KEY is set ─────
 def _serper_if_available():

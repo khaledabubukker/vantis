@@ -1,4 +1,4 @@
-crewai[litellm]>=0.80.0
+crewai[litellm,google-genai]>=0.80.0
 crewai-tools>=0.15.0
 litellm>=1.0.0
 fastapi>=0.115.0
